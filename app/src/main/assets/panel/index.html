@@ -1862,22 +1862,24 @@ const INTRO=[
   {eye:"SEPERTI DI PC",t:"Konsol langsung di saku",d:"Pantau server menyala dan kirim perintah persis seperti host di PC.",logos:true,
    pts:["Pasang mod & plugin dari Modrinth tanpa keluar aplikasi.","Backup world otomatis, restore kapan saja.","Panel juga bisa dibuka dari laptop di WiFi yang sama."]},
   {eye:"SIAP?",t:"Ayo mulai",d:"Kita buat server bareng, lalu keliling sebentar melihat fitur-fiturnya.",note:true}];
-let II=0;
+let II=0,ILANG=null;
 function introOpen(i){II=i||0;$("#intro").classList.remove("hide");introRender()}
 function introRender(){const sl=INTRO[II];
   $("#iSlide").innerHTML='<div class="eye">'+esc(sl.eye)+'</div><h1>'+esc(sl.t)+'</h1><p>'+esc(sl.d)+'</p>'
-    +(sl.lang?'<div class="ilang">'+[["en","English"],["id","Indonesia"],["zh","中文"],["ru","Русский"]].map(([c,n])=>'<button class="btn'+(LANG===c?" on":"")+'" data-lang="'+c+'" type="button">'+n+'</button>').join("")+'</div>':"")
+    +(sl.lang?'<div class="ilang">'+[["en","English"],["id","Indonesia"],["zh","中文"],["ru","Русский"]].map(([c,n])=>'<button class="btn'+((ILANG||LANG)===c?" on":"")+'" data-lang="'+c+'" type="button">'+n+'</button>').join("")+'</div>':"")
     +(sl.logos?'<div class="ilogos">'+["paper","purpur","fabric","forge","neoforge","vanilla"].map(k=>'<img alt="'+k+'" src="'+TYPE[k].logo+'">').join("")+'</div>':"")
     +(sl.pts?'<ul class="ipts">'+sl.pts.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>':"")
     +(sl.note?'<p class="inote">Bukan produk resmi Minecraft. Tidak terkait dengan Mojang atau Microsoft.</p>':"");
   $("#iDots").innerHTML=INTRO.map((_,i)=>'<i class="'+(i===II?"on":"")+'"></i>').join("");
   $("#iNext").textContent=II===INTRO.length-1?"Mulai":"Lanjut";$("#iSkip").classList.toggle("hide",II===INTRO.length-1);$("#iBack").classList.toggle("hide",II===0)}
 $("#iBack").onclick=()=>{if(II>0){II--;lsSet("introStep",String(II));introRender()}};
-$("#iSlide").onclick=async e=>{const b=e.target.closest("[data-lang]");if(!b)return;const l=b.dataset.lang;
-  if(l===LANG){II++;return introRender()}
-  try{await api("/api/settings",{form:{lang:l}})}catch(err){}
-  lsSet("introStep","1");setLang(l)};
-$("#iNext").onclick=()=>{if(II<INTRO.length-1){II++;return introRender()}introDone(true)};
+// Tap a language only selects it; Lanjut applies it (the reload re-opens the intro at slide 1).
+$("#iSlide").onclick=e=>{const b=e.target.closest("[data-lang]");if(!b)return;ILANG=b.dataset.lang;
+  $$("#iSlide [data-lang]").forEach(x=>x.classList.toggle("on",x===b))};
+$("#iNext").onclick=async()=>{
+  if(INTRO[II].lang&&ILANG&&ILANG!==LANG){try{await api("/api/settings",{form:{lang:ILANG}})}catch(err){}
+    lsSet("introStep","1");setLang(ILANG)}
+  if(II<INTRO.length-1){II++;return introRender()}introDone(true)};
 $("#iSkip").onclick=()=>introDone(false);
 function introDone(tour){$("#intro").classList.add("hide");lsSet("introDone","1");lsSet("introStep",null);
   if(!tour){lsSet("tourDone","1");return}
